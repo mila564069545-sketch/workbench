@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>创作工作台</title>
+<style>
+  :root {
+    --bg: #F5F3EE;
+    --card: #FFFFFF;
+    --green: #4A7C59;
+    --green-light: #8BAA97;
+    --green-bg: #E8F0E9;
+    --orange: #E89F4C;
+    --red: #D46A6A;
+    --text: #2C2C2C;
+    --text-sub: #8A8A8A;
+    --border: #E8E5DD;
+    --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* 顶部状态栏占位 */
+  .status-bar {
+    height: 44px;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* 主容器 */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 16px 80px;
+  }
+
+  /* 头部 */
+  .header {
+    padding: 12px 0 16px;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .user-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .header-badge {
+    font-size: 11px;
+    color: var(--green);
+    background: var(--green-bg);
+    padding: 3px 10px;
+    border-radius: 10px;
+    font-weight: 500;
+  }
+  .header-sub {
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+
+  /* 模块网格 */
+  .modules {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (min-width: 640px) {
+    .modules { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .module-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px 12px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .module-card:active { transform: scale(0.97); }
+  .module-card.active {
+    border-color: var(--green);
+    background: var(--green-bg);
+  }
+  .module-icon {
+    font-size: 22px;
+    margin-bottom: 6px;
+    display: block;
+  }
+  .module-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .module-count {
+    font-size: 11px;
+    color: var(--text-sub);
+  }
+  .module-count.done { color: var(--green); font-weight: 600; }
+
+  /* 内容区 */
+  .content-area {
+    margin-top: 18px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    min-height: 400px;
+  }
+  .content-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .content-title {
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .content-add {
+    background: var(--green);
+    color: white;
+    border: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .content-add:active { transform: scale(0.92); }
+
+  /* 待办项 */
+  .todo-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .todo-item:last-child { border-bottom: none; }
+  .todo-check {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--green);
+    border-radius: 50%;
+    flex-shrink: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+    background: white;
+  }
+  .todo-check.checked {
+    background: var(--green);
+  }
+  .todo-check.checked::after {
+    content: '✓';
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+  }
+  .todo-content {
+    flex: 1;
+    min-width: 0;
+  }
+  .todo-text {
+    font-size: 14px;
+    color: var(--text);
+    word-break: break-word;
+  }
+  .todo-item.done .todo-text {
+    text-decoration: line-through;
+    color: var(--text-sub);
+  }
+  .todo-meta {
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .todo-delete {
+    color: var(--text-sub);
+    cursor: pointer;
+    padding: 4px 8px;
+    font-size: 16px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .todo-item:hover .todo-delete { opacity: 1; }
+
+  /* 输入框 */
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .input-row input, .input-row textarea {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-row input:focus, .input-row textarea:focus {
+    border-color: var(--green);
+  }
+  .input-row button {
+    background: var(--green);
+    color: white;
+    border: none;
+    padding: 0 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .input-row button:active { transform: scale(0.96); }
+
+  /* 灵感卡片 */
+  .idea-card {
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border-left: 3px solid var(--orange);
+  }
+  .idea-tag {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--orange);
+    background: rgba(232, 159, 76, 0.15);
+    padding: 2px 8px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .idea-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .idea-desc {
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+
+  /* 热点卡片 */
+  .hot-card {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .hot-card:last-child { border-bottom: none; }
+  .hot-thumb {
+    width: 80px;
+    height: 80px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--green-light), var(--green));
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+  }
+  .hot-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  .hot-title { font-size: 14px; font-weight: 600; line-height: 1.4; }
+  .hot-stat { font-size: 11px; color: var(--text-sub); display: flex; gap: 10px; }
+  .hot-rank {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+    text-align: center;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: white;
+    background: var(--text-sub);
+    margin-right: 6px;
+  }
+  .hot-rank.top { background: var(--red); }
+
+  /* 复盘 */
+  .review-stat {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+  .stat-num {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--green);
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  /* 备忘录 */
+  .memo-card {
+    background: #FFF9E6;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+    border-left: 3px solid #E8C84C;
+    position: relative;
+  }
+  .memo-text { font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  .memo-time { font-size: 10px; color: var(--text-sub); margin-top: 6px; }
+
+  /* 花费 */
+  .expense-summary {
+    background: var(--green-bg);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+  .expense-total {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--green);
+  }
+  .expense-total::before { content: '¥'; font-size: 18px; margin-right: 2px; }
+  .expense-label { font-size: 12px; color: var(--text-sub); margin-top: 4px; }
+  .expense-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .expense-item:last-child { border-bottom: none; }
+  .expense-cat {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .expense-cat-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+  .expense-cat-name { font-size: 13px; font-weight: 500; }
+  .expense-amount { font-size: 15px; font-weight: 600; color: var(--red); }
+  .expense-amount::before { content: '-¥'; font-size: 11px; }
+
+  /* 英语 */
+  .word-card {
+    background: linear-gradient(135deg, #4A7C59, #6B9B7A);
+    color: white;
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 12px;
+  }
+  .word-en { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .word-phonetic { font-size: 12px; opacity: 0.8; margin-bottom: 8px; }
+  .word-cn { font-size: 14px; opacity: 0.95; }
+  .word-example {
+    font-size: 12px;
+    opacity: 0.8;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    font-style: italic;
+  }
+
+  /* 空状态 */
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-sub);
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 8px; opacity: 0.5; }
+  .empty-text { font-size: 13px; }
+
+  /* 进度条 */
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 6px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+
+  /* 底部 */
+  .footer {
+    text-align: center;
+    padding: 20px;
+    color: var(--text-sub);
+    font-size: 11px;
+  }
+  .footer-sync {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--card);
+    padding: 6px 14px;
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 8px;
+  }
+
+  /* 分类选择 */
+  .cat-select {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .cat-chip {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--text-sub);
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .cat-chip.selected {
+    background: var(--green-bg);
+    color: var(--green);
+    border-color: var(--green);
+    font-weight: 500;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.75);
+    color: white;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 13px;
+    z-index: 999;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="status-bar">
+  <span id="time">9:41</span>
+  <span>⚡ 100%</span>
+</div>
+
+<div class="container">
+  <!-- 头部 -->
+  <div class="header">
+    <div class="header-top">
+      <div class="user-name">创作者</div>
+      <div class="header-badge">创作工作台</div>
+    </div>
+    <div class="header-sub" id="dateStr">完成一项打勾，进度一目了然</div>
+  </div>
+
+  <!-- 模块入口 -->
+  <div class="modules" id="modules"></div>
+
+  <!-- 内容区 -->
+  <div class="content-area" id="contentArea"></div>
+</div>
+
+<div class="footer">
+  <div class="footer-sync">☁️ 已同步到本地存储</div>
+  <div>完成一项打勾，进度一目了然</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'workbench_data_v1';
+
+// 默认数据
+const defaultData = {
+  todos: [
+    { id: 1, text: '拍摄一条 vlog 素材', done: false, time: '09:00' },
+    { id: 2, text: '剪辑昨日视频', done: true, time: '14:00' },
+    { id: 3, text: '回复粉丝评论', done: false, time: '20:00' }
+  ],
+  ideas: [
+    { id: 1, tag: '生活', title: '一日三餐便利店测评', desc: '记录三顿便利店食物的真实体验，接地气又实用' },
+    { id: 2, tag: '干货', title: '我是如何用手机拍出电影感的', desc: '分享3个手机摄影小技巧，小白也能学会' },
+    { id: 3, tag: '情感', title: '独居第三年，我学会了这些', desc: '独居生活分享，引发情感共鸣' }
+  ],
+  hots: [
+    { id: 1, title: '夏天必学的冰饮做法，3分钟搞定', hot: '128万', rank: 1, emoji: '🥤' },
+    { id: 2, title: '独居女生安全指南，这几点一定要知道', hot: '96万', rank: 2, emoji: '🔒' },
+    { id: 3, title: '手机拍照教程｜一招拍出氛围感', hot: '82万', rank: 3, emoji: '📸' },
+    { id: 4, title: '低成本改造出租屋，房东看了都点赞', hot: '67万', rank: 4, emoji: '🏠' }
+  ],
+  reviews: [
+    { id: 1, date: '昨日', published: 2, views: 1.2, likes: 356, comments: 28 },
+    { id: 2, date: '本周', published: 8, views: 5.6, likes: 1240, comments: 89 }
+  ],
+  memos: [
+    { id: 1, text: '下次视频记得用三脚架，画面更稳', time: '今天 10:30' },
+    { id: 2, text: '评论区有人问歌单，记得回复', time: '昨天 22:15' }
+  ],
+  expenses: [
+    { id: 1, cat: '餐饮', icon: '🍚', amount: 45 },
+    { id: 2, cat: '交通', icon: '🚇', amount: 12 },
+    { id: 3, cat: '咖啡', icon: '☕', amount: 28 }
+  ],
+  words: [
+    { id: 1, en: 'serendipity', phonetic: '/ˌserənˈdɪpəti/', cn: 'n. 意外发现美好事物的能力', example: 'Finding this cafe was pure serendipity.' },
+    { id: 2, en: 'ephemeral', phonetic: '/ɪˈfemərəl/', cn: 'adj. 短暂的，转瞬即逝的', example: 'Social media trends are often ephemeral.' },
+    { id: 3, en: 'resilience', phonetic: '/rɪˈzɪliəns/', cn: 'n. 韧性，恢复力', example: 'Her resilience inspired everyone.' }
+  ]
+};
+
+let data = loadData();
+let currentModule = 'todos';
+
+const modules = [
+  { id: 'todos', icon: '📋', title: '每日计划', desc: '今日待办' },
+  { id: 'ideas', icon: '💡', title: '选题灵感', desc: '创意库' },
+  { id: 'hots', icon: '🔥', title: '爆款热点', desc: '热门视频' },
+  { id: 'reviews', icon: '📊', title: '内容复盘', desc: '数据看板' },
+  { id: 'memos', icon: '📝', title: '备忘录', desc: '随手记' },
+  { id: 'expenses', icon: '💰', title: '今日花费', desc: '记账' },
+  { id: 'words', icon: '🌍', title: '英语学习', desc: '每日单词' }
+];
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(defaultData));
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+function renderModules() {
+  const wrap = document.getElementById('modules');
+  wrap.innerHTML = modules.map(m => {
+    const count = getModuleCount(m.id);
+    const done = getModuleDone(m.id);
+    return `
+      <div class="module-card ${currentModule === m.id ? 'active' : ''}" onclick="switchModule('${m.id}')">
+        <span class="module-icon">${m.icon}</span>
+        <div class="module-title">${m.title}</div>
+        <div class="module-count ${done ? 'done' : ''}">${count}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function getModuleCount(id) {
+  const map = {
+    todos: `${data.todos.length} 项`,
+    ideas: `${data.ideas.length} 个`,
+    hots: `${data.hots.length} 条`,
+    reviews: `${data.reviews.length} 期`,
+    memos: `${data.memos.length} 条`,
+    expenses: `¥${data.expenses.reduce((s,e)=>s+e.amount,0)}`,
+    words: `${data.words.length} 词`
+  };
+  return map[id] || '';
+}
+
+function getModuleDone(id) {
+  if (id === 'todos') return data.todos.filter(t => t.done).length > 0;
+  return false;
+}
+
+function switchModule(id) {
+  currentModule = id;
+  renderModules();
+  renderContent();
+}
+
+function renderContent() {
+  const area = document.getElementById('contentArea');
+  const m = modules.find(x => x.id === currentModule);
+  let html = `
+    <div class="content-header">
+      <div class="content-title">${m.icon} ${m.title}</div>
+      ${canAdd() ? `<button class="content-add" onclick="addItem()">+</button>` : ''}
+    </div>
+    <div id="contentBody"></div>
+  `;
+  area.innerHTML = html;
+  renderBody();
+}
+
+function canAdd() {
+  return ['todos', 'ideas', 'memos', 'expenses', 'words'].includes(currentModule);
+}
+
+function renderBody() {
+  const body = document.getElementById('contentBody');
+  switch(currentModule) {
+    case 'todos': body.innerHTML = renderTodos(); break;
+    case 'ideas': body.innerHTML = renderIdeas(); break;
+    case 'hots': body.innerHTML = renderHots(); break;
+    case 'reviews': body.innerHTML = renderReviews(); break;
+    case 'memos': body.innerHTML = renderMemos(); break;
+    case 'expenses': body.innerHTML = renderExpenses(); break;
+    case 'words': body.innerHTML = renderWords(); break;
+  }
+}
+
+// ===== 每日计划 =====
+function renderTodos() {
+  const done = data.todos.filter(t => t.done).length;
+  const total = data.todos.length;
+  const pct = total ? (done/total*100).toFixed(0) : 0;
+  let html = `
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-sub);margin-bottom:4px;">
+        <span>今日进度</span>
+        <span style="color:var(--green);font-weight:600;">${done}/${total} · ${pct}%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+  `;
+  if (!data.todos.length) {
+    html += emptyState('📝', '今日还没有计划，添加一项开始吧');
+  } else {
+    html += data.todos.map(t => `
+      <div class="todo-item ${t.done ? 'done' : ''}">
+        <div class="todo-check ${t.done ? 'checked' : ''}" onclick="toggleTodo(${t.id})"></div>
+        <div class="todo-content">
+          <div class="todo-text">${escapeHtml(t.text)}</div>
+          ${t.time ? `<div class="todo-meta">⏰ ${t.time}</div>` : ''}
+        </div>
+        <span class="todo-delete" onclick="deleteTodo(${t.id})">×</span>
+      </div>
+    `).join('');
+  }
+  html += `
+    <div class="input-row">
+      <input type="text" id="todoInput" placeholder="添加新任务..." onkeydown="if(event.key==='Enter')addItem()">
+      <input type="time" id="todoTime" style="flex:0 0 auto;width:110px;">
+      <button onclick="addTodo()">添加</button>
+    </div>
+  `;
+  return html;
+}
+
+function toggleTodo(id) {
+  const t = data.todos.find(x => x.id === id);
+  if (t) { t.done = !t.done; saveData(); renderModules(); renderBody(); }
+}
+function deleteTodo(id) {
+  data.todos = data.todos.filter(x => x.id !== id);
+  saveData(); renderModules(); renderBody();
+  showToast('已删除');
+}
+function addTodo() {
+  const input = document.getElementById('todoInput');
+  const time = document.getElementById('todoTime');
+  const text = input.value.trim();
+  if (!text) return;
+  data.todos.push({ id: Date.now(), text, done: false, time: time.value || '' });
+  input.value = ''; time.value = '';
+  saveData(); renderModules(); renderBody();
+  showToast('已添加');
+}
+
+// ===== 灵感 =====
+function renderIdeas() {
+  if (!data.ideas.length) return emptyState('💡', '还没有灵感，记录第一个创意吧');
+  return data.ideas.map(i => `
+    <div class="idea-card">
+      <span class="idea-tag">${escapeHtml(i.tag)}</span>
+      <div class="idea-title">${escapeHtml(i.title)}</div>
+      <div class="idea-desc">${escapeHtml(i.desc)}</div>
+      <div style="margin-top:8px;text-align:right;">
+        <span class="todo-delete" style="opacity:1;" onclick="deleteIdea(${i.id})">删除</span>
+      </div>
+    </div>
+  `).join('') + `
+    <div class="input-row" style="flex-direction:column;align-items:stretch;">
+      <input type="text" id="ideaTag" placeholder="分类（如：生活/干货/情感）" style="margin-bottom:8px;">
+      <input type="text" id="ideaTitle" placeholder="选题标题" style="margin-bottom:8px;">
+      <textarea id="ideaDesc" placeholder="简要描述..." rows="2" style="margin-bottom:8px;"></textarea>
+      <button onclick="addIdea()" style="align-self:flex-end;padding:8px 20px;">添加灵感</button>
+    </div>
+  `;
+}
+function addIdea() {
+  const tag = document.getElementById('ideaTag').value.trim() || '其他';
+  const title = document.getElementById('ideaTitle').value.trim();
+  const desc = document.getElementById('ideaDesc').value.trim();
+  if (!title) return;
+  data.ideas.push({ id: Date.now(), tag, title, desc });
+  saveData(); renderModules(); renderBody();
+  showToast('灵感已记录');
+}
+function deleteIdea(id) {
+  data.ideas = data.ideas.filter(x => x.id !== id);
+  saveData(); renderModules(); renderBody();
+}
+
+// ===== 热点 =====
+function renderHots() {
+  if (!data.hots.length) return emptyState('🔥', '暂无热点数据');
+  return data.hots.map(h => `
+    <div class="hot-card">
+      <div class="hot-thumb">${h.emoji || '🎬'}</div>
+      <div class="hot-info">
+        <div>
+          <div class="hot-title"><span class="hot-rank ${h.rank<=3?'top':''}">${h.rank}</span>${escapeHtml(h.title)}</div>
+          <div class="hot-stat" style="margin-top:6px;">🔥 热度 ${escapeHtml(h.hot)}</div>
+        </div>
+        <div style="font-size:11px;color:var(--green);cursor:pointer;" onclick="showToast('已加入选题灵感')">+ 加入灵感库</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ===== 复盘 =====
+function renderReviews() {
+  const r = data.reviews[0] || { published: 0, views: 0, likes: 0, comments: 0 };
+  return `
+    <div class="review-stat">
+      <div class="stat-box">
+        <div class="stat-num">${r.published}</div>
+        <div class="stat-label">发布数</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">${r.views}</div>
+        <div class="stat-label">总播放(万)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">${r.likes}</div>
+        <div class="stat-label">点赞数</div>
+      </div>
+    </div>
+    <div style="font-size:13px;color:var(--text-sub);margin-bottom:8px;">📊 近期表现趋势</div>
+    <div style="background:var(--bg);border-radius:12px;padding:14px;">
+      <div style="display:flex;align-items:flex-end;height:120px;gap:8px;">
+        ${[40,65,55,80,70,95,60].map((h,i) => `
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+            <div style="width:100%;background:linear-gradient(to top,var(--green),var(--green-light));border-radius:4px 4px 0 0;height:${h}%;transition:height 0.3s;"></div>
+            <div style="font-size:10px;color:var(--text-sub);">${['一','二','三','四','五','六','日'][i]}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div style="margin-top:14px;padding:12px;background:#FFF9E6;border-radius:10px;font-size:12px;color:#8a6d00;">
+      💡 本周表现稳定，周三、周六数据突出，可分析原因复制成功经验
+    </div>
+  `;
+}
+
+// ===== 备忘录 =====
+function renderMemos() {
+  if (!data.memos.length) return emptyState('📝', '没有备忘，随手记一下吧');
+  return data.memos.map(m => `
+    <div class="memo-card">
+      <div class="memo-text">${escapeHtml(m.text)}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+        <div class="memo-time">${escapeHtml(m.time)}</div>
+        <span class="todo-delete" style="opacity:1;font-size:12px;" onclick="deleteMemo(${m.id})">删除</span>
+      </div>
+    </div>
+  `).join('') + `
+    <div class="input-row" style="flex-direction:column;align-items:stretch;">
+      <textarea id="memoInput" placeholder="记点什么..." rows="3"></textarea>
+      <button onclick="addMemo()" style="margin-top:8px;align-self:flex-end;padding:8px 20px;">保存</button>
+    </div>
+  `;
+}
+function addMemo() {
+  const input = document.getElementById('memoInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const now = new Date();
+  const time = `今天 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  data.memos.unshift({ id: Date.now(), text, time });
+  input.value = '';
+  saveData(); renderModules(); renderBody();
+  showToast('已保存');
+}
+function deleteMemo(id) {
+  data.memos = data.memos.filter(x => x.id !== id);
+  saveData(); renderModules(); renderBody();
+}
+
+// ===== 花费 =====
+function renderExpenses() {
+  const total = data.expenses.reduce((s,e)=>s+e.amount,0);
+  let html = `
+    <div class="expense-summary">
+      <div class="expense-total">${total.toFixed(2)}</div>
+      <div class="expense-label">今日总花费</div>
+    </div>
+  `;
+  if (!data.expenses.length) {
+    html += emptyState('💰', '今天还没花钱，继续保持');
+  } else {
+    html += data.expenses.map(e => `
+      <div class="expense-item">
+        <div class="expense-cat">
+          <div class="expense-cat-icon">${e.icon}</div>
+          <div class="expense-cat-name">${escapeHtml(e.cat)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="expense-amount">${e.amount.toFixed(2)}</span>
+          <span class="todo-delete" style="opacity:1;" onclick="deleteExpense(${e.id})">×</span>
+        </div>
+      </div>
+    `).join('');
+  }
+  html += `
+    <div class="input-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="expCat" placeholder="分类（餐饮/交通...）">
+        <input type="number" id="expAmount" placeholder="金额" style="flex:0 0 100px;">
+      </div>
+      <div class="cat-select" id="catSelect">
+        ${['🍚餐饮','🚇交通','☕咖啡','🛒购物','🎬娱乐','💊医药'].map(c => `
+          <span class="cat-chip" onclick="selectCat(this)">${c}</span>
+        `).join('')}
+      </div>
+      <button onclick="addExpense()" style="align-self:flex-end;padding:8px 20px;">记一笔</button>
+    </div>
+  `;
+  return html;
+}
+function selectCat(el) {
+  document.querySelectorAll('#catSelect .cat-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  const parts = el.textContent.match(/(\S+)(.*)/);
+  document.getElementById('expCat').value = parts[2].trim() || parts[1];
+}
+function addExpense() {
+  const cat = document.getElementById('expCat').value.trim();
+  const amount = parseFloat(document.getElementById('expAmount').value);
+  if (!cat || !amount) return;
+  const icon = cat.match(/^\S+/)?.[0] || '💸';
+  data.expenses.push({ id: Date.now(), cat: cat.replace(/^\S+\s*/,''), icon, amount });
+  document.getElementById('expCat').value = '';
+  document.getElementById('expAmount').value = '';
+  saveData(); renderModules(); renderBody();
+  showToast('已记账');
+}
+function deleteExpense(id) {
+  data.expenses = data.expenses.filter(x => x.id !== id);
+  saveData(); renderModules(); renderBody();
+}
+
+// ===== 英语 =====
+function renderWords() {
+  if (!data.words.length) return emptyState('🌍', '今天还没背单词');
+  return data.words.map(w => `
+    <div class="word-card">
+      <div class="word-en">${escapeHtml(w.en)}</div>
+      <div class="word-phonetic">${escapeHtml(w.phonetic)}</div>
+      <div class="word-cn">${escapeHtml(w.cn)}</div>
+      ${w.example ? `<div class="word-example">${escapeHtml(w.example)}</div>` : ''}
+      <div style="text-align:right;margin-top:8px;">
+        <span class="todo-delete" style="opacity:1;color:rgba(255,255,255,0.7);" onclick="deleteWord(${w.id})">删除</span>
+      </div>
+    </div>
+  `).join('') + `
+    <div class="input-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+      <input type="text" id="wordEn" placeholder="英文单词">
+      <input type="text" id="wordPhonetic" placeholder="音标 /əˈbɪlɪti/">
+      <input type="text" id="wordCn" placeholder="中文释义">
+      <input type="text" id="wordExample" placeholder="例句（可选）">
+      <button onclick="addWord()" style="align-self:flex-end;padding:8px 20px;">添加</button>
+    </div>
+  `;
+}
+function addWord() {
+  const en = document.getElementById('wordEn').value.trim();
+  const phonetic = document.getElementById('wordPhonetic').value.trim();
+  const cn = document.getElementById('wordCn').value.trim();
+  const example = document.getElementById('wordExample').value.trim();
+  if (!en || !cn) return;
+  data.words.push({ id: Date.now(), en, phonetic, cn, example });
+  ['wordEn','wordPhonetic','wordCn','wordExample'].forEach(id => document.getElementById(id).value = '');
+  saveData(); renderModules(); renderBody();
+  showToast('单词已添加');
+}
+function deleteWord(id) {
+  data.words = data.words.filter(x => x.id !== id);
+  saveData(); renderModules(); renderBody();
+}
+
+// ===== 通用 =====
+function emptyState(icon, text) {
+  return `<div class="empty"><div class="empty-icon">${icon}</div><div class="empty-text">${text}</div></div>`;
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function addItem() {
+  // 由具体模块的 add 按钮处理
+}
+
+// 时间
+function updateTime() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('time').textContent = `${h}:${m}`;
+  const days = ['日','一','二','三','四','五','六'];
+  document.getElementById('dateStr').textContent = `${now.getMonth()+1}月${now.getDate()}日 星期${days[now.getDay()]} · 完成一项打勾，进度一目了然`;
+}
+
+// 初始化
+renderModules();
+renderContent();
+updateTime();
+setInterval(updateTime, 30000);
+</script>
+</body>
+</html>
